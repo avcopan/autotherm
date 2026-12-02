@@ -1,11 +1,13 @@
 [workspace]
-channels = ["conda-forge"]
+channels = ["conda-forge", "https://repo.prefix.dev/avcopan/automech"]
 platforms = ["linux-64"]
 preview = ["pixi-build"]
 requires-pixi = ">=0.82"
 
 [dependencies]
 autotherm = { path = "." }
+# Toggle with `pixi run local start|stop` (see scripts/local.sh)
+# ktdata = { path = "../ktdata" }  # local:true
 
 [package]
 name = "autotherm"
@@ -20,6 +22,7 @@ ignore-pypi-mapping = false
 
 [package.build.config.pypi-conda-map]
 # Add name mappings for packages not on conda-forge
+ktdata = "ktdata"  # from the avcopan/automech channel
 
 [package.host-dependencies]
 # Python and UV are automatically included
