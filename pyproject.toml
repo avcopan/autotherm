@@ -8,7 +8,7 @@ authors = [{name = "Andreas V. Copan", email = "avcopan@uga.edu"}]
 dependencies = [
     "ktdata==0.0.2",
     "numpy>=2.2",
-    "pint>=0.24",
+    "pint>=0.24.4",
     "scipy>=1.15",
 ]
 requires-python = ">= 3.13"
@@ -59,8 +59,10 @@ root_package = "autotherm"
 name = "Module Layering"
 type = "layers"
 layers = [
-    "autotherm.layer2",
-    "autotherm.layer1",
+    "(autotherm.prep)",
+    "autotherm.pf",
+    "(autotherm.thermo)",
+    "(autotherm.fit)",
 ]
 
 # Pytest configurations
