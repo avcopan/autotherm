@@ -34,9 +34,6 @@ MASSES = {
 #: below this (MESS's rule, ``model.cc``).
 LINEAR_RATIO = 1e-5
 
-# Constants by their full names: pint reads ``_U.h`` as the hour
-_U = pint.UnitRegistry()
-
 
 def masses(symbols: Sequence[str]) -> np.ndarray:
     """Return the mass of each atom, in amu.
@@ -91,9 +88,11 @@ def translation(mass: float, t: np.ndarray, *, volume_unit: str) -> np.ndarray:
     Raises:
         pint.DimensionalityError: ``volume_unit`` is not a volume.
     """
-    kt = _U.boltzmann_constant * t * _U.K  # k_B T
-    m = mass * _U.amu
-    q = (np.sqrt(2 * np.pi * kt) / _U.planck_constant) ** 3 * np.sqrt(m**3)
+    kt = pint.Quantity(t, "K") * pint.Quantity("boltzmann_constant")
+    m = pint.Quantity(mass, "amu")
+    q = (np.sqrt(2 * np.pi * kt) / pint.Quantity("planck_constant")) ** 3 * np.sqrt(
+        m**3
+    )
     log_q = np.log(q.m_as(f"1 / ({volume_unit})"))
     return np.stack([log_q, 3 / (2 * t), -3 / (2 * t**2)])
 
@@ -112,9 +111,9 @@ def rotation(moments: np.ndarray, symmetry_factor: float, t: np.ndarray) -> np.n
     Returns:
         ``(3, n)``: ln q, d ln q/dT, d² ln q/dT².
     """
-    h, sigma = _U.planck_constant, symmetry_factor
-    kt = _U.boltzmann_constant * t * _U.K  # k_B T
-    i1, i2, i3 = np.asarray(moments) * _U("amu * angstrom**2")
+    h, sigma = pint.Quantity("planck_constant"), symmetry_factor
+    kt = pint.Quantity(t, "K") * pint.Quantity("boltzmann_constant")
+    i1, i2, i3 = pint.Quantity(np.asarray(moments), "amu * angstrom**2")
     if i1 / i2 < LINEAR_RATIO:
         q = 8 * np.pi**2 * i2 * kt / (sigma * h**2)
         return np.stack([np.log(q.m_as("")), 1 / t, -1 / t**2])
@@ -140,9 +139,11 @@ def vibration(frequencies: Sequence[float], t: np.ndarray) -> np.ndarray:
     Returns:
         ``(3, n)``: ln q, d ln q/dT, d² ln q/dT², each summed over the modes.
     """
-    hc = _U.planck_constant * _U.speed_of_light
-    kt = _U.boltzmann_constant * t * _U.K  # k_B T, (n,)
-    nu = np.asarray(frequencies, dtype=float)[:, None] * _U("1/cm")  # (modes, 1)
+    hc = pint.Quantity("planck_constant * speed_of_light")
+    kt = pint.Quantity(t, "K") * pint.Quantity("boltzmann_constant")  # (n,)
+    nu = pint.Quantity(
+        np.asarray(frequencies, dtype=float)[:, None], "1/cm"
+    )  # (modes, 1)
     x = (hc * nu / kt).m_as("")  # ħω/(k_B T), (modes, n)
     q = np.prod(1 / (1 - np.exp(-x)), axis=0)
     n = 1 / (np.exp(x) - 1)  # mean occupation of each mode
@@ -197,9 +198,9 @@ def electronic(levels: Sequence[ElectronicLevel], t: np.ndarray) -> np.ndarray:
     """
     log_g = np.zeros((len(levels), 3, t.size))
     log_g[:, 0] = np.log([level.degeneracy for level in levels])[:, None]
-    hc = _U.planck_constant * _U.speed_of_light
-    nu = np.array([level.energy for level in levels]) * _U("1/cm")
-    energies = (hc * nu / _U.boltzmann_constant).m_as("K")
+    hc = pint.Quantity("planck_constant * speed_of_light")
+    nu = pint.Quantity(np.array([level.energy for level in levels]), "1/cm")
+    energies = (hc * nu / pint.Quantity("boltzmann_constant")).m_as("K")
     return boltzmann_sum(log_g, energies, t)
 
 
@@ -244,8 +245,8 @@ def partition_function(
     t = np.atleast_1d(np.asarray(temperatures, dtype=float))
     log_q = np.stack([conformer_log_q(c, t) for c in species.conformers])
     e0 = np.array([c.zero_energy for c in species.conformers])
-    de = (e0 - species.ground_energy) * _U.hartree  # per molecule
-    energies = (de / _U.boltzmann_constant).m_as("K")
+    de = pint.Quantity(e0 - species.ground_energy, "hartree")  # per molecule
+    energies = (de / pint.Quantity("boltzmann_constant")).m_as("K")
     z0, z1, z2 = boltzmann_sum(log_q, energies, t)
     return PartitionFunctionOutput(
         temperatures=t,

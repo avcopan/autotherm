@@ -9,7 +9,7 @@ import autotherm
 from autotherm.pf import partition_function
 
 #: 1 kcal/mol, in hartree per molecule.
-KCAL_PER_MOL = pint.UnitRegistry()("1 kcal / mol").m_as("hartree / particle")
+KCAL_PER_MOL = pint.Quantity("kcal / mol").m_as("hartree / particle")
 
 
 def ch3(
