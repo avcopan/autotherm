@@ -223,7 +223,7 @@ def conformer_log_q(conformer: Conformer, t: np.ndarray) -> np.ndarray:
     return log_q
 
 
-def partition_functions(
+def partition_function(
     species: Species, temperatures: ArrayLike
 ) -> PartitionFunctionOutput:
     """Return ln Q per cm³ and its first two T-derivatives (RRHO, analytic).
