@@ -5,6 +5,7 @@ import pint
 import pytest
 from ktdata.species import Conformer, ElectronicLevel, Species
 
+import autotherm
 from autotherm.pf import partition_function
 
 #: 1 kcal/mol, in hartree per molecule.
@@ -28,6 +29,13 @@ def ch3(
         electronic_levels=levels or [ElectronicLevel(energy=0.0, degeneracy=2)],
         zero_energy=zero_energy,
     )
+
+
+def test_partition_function_records_autotherm_and_its_version() -> None:
+    """The output names autotherm and the version that computed it."""
+    out = partition_function(Species(name="CH3", conformers=[ch3()]), [300.0])
+    assert out.program == "autotherm"
+    assert out.program_version == autotherm.__version__
 
 
 def test_partition_function_of_ch3_match_messpf() -> None:

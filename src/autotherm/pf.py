@@ -13,6 +13,8 @@ from ktdata.species import Conformer, ElectronicLevel, Species
 from numpy.typing import ArrayLike
 from scipy.special import logsumexp, softmax
 
+from ._version import __version__
+
 #: Most abundant isotope masses, in amu, as in MESS's ``atom.cc``.
 MASSES = {
     "H": 1.007825,
@@ -236,7 +238,8 @@ def partition_function(
         temperatures: Temperatures, in K.
 
     Returns:
-        T, Z_0, Z_1, Z_2, with ``program="autotherm"``.
+        T, Z_0, Z_1, Z_2, with ``program="autotherm"`` and ``program_version`` set
+        to the installed autotherm's ``__version__``.
     """
     t = np.atleast_1d(np.asarray(temperatures, dtype=float))
     log_q = np.stack([conformer_log_q(c, t) for c in species.conformers])
@@ -245,5 +248,10 @@ def partition_function(
     energies = (de / _U.boltzmann_constant).m_as("K")
     z0, z1, z2 = boltzmann_sum(log_q, energies, t)
     return PartitionFunctionOutput(
-        temperatures=t, z0=z0, z1=z1, z2=z2, program="autotherm"
+        temperatures=t,
+        z0=z0,
+        z1=z1,
+        z2=z2,
+        program="autotherm",
+        program_version=__version__,
     )

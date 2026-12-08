@@ -23,7 +23,7 @@ src = "pixi.toml"
 search = 'version = "{current_version}"'
 
 [[file]]
-src = "src/autotherm/__init__.py"
+src = "src/autotherm/_version.py"
 search = '__version__ = "{current_version}"'
 
 [[before_commit]]
