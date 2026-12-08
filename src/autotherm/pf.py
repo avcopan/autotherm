@@ -71,29 +71,29 @@ def inertia_moments(symbols: Sequence[str], coordinates: ArrayLike) -> np.ndarra
     return np.linalg.eigvalsh(inertia)
 
 
-def translation(mass: float, t: np.ndarray, *, volume_unit: str) -> np.ndarray:
+def translation(mass: float, t: np.ndarray, *, volume: pint.Quantity) -> np.ndarray:
     """Return the translational log partition function and its T-derivatives.
 
     q̄_trans = (√(2π k_B T)/h)³ √(m³), per unit volume. q ∝ T^(3/2); the volume
-    unit only shifts ln q.
+    only shifts ln q.
 
     Args:
         mass: The molecule's mass, in amu.
         t: Temperatures, in K.
-        volume_unit: The volume unit, as a pint unit string, e.g. ``"cm**3"``.
+        volume: The volume q is per, e.g. ``pint.Quantity(1, "cm**3")``.
 
     Returns:
-        ``(3, n)``: log(q), d log(q) / dT, d^2 log(q) / dT^2 per unit volume.
+        ``(3, n)``: log(q), d log(q) / dT, d^2 log(q) / dT^2, with q per ``volume``.
 
     Raises:
-        pint.DimensionalityError: ``volume_unit`` is not a volume.
+        pint.DimensionalityError: ``volume`` is not a volume.
     """
     kt = pint.Quantity(t, "K") * pint.Quantity("boltzmann_constant")
     m = pint.Quantity(mass, "amu")
     q = (np.sqrt(2 * np.pi * kt) / pint.Quantity("planck_constant")) ** 3 * np.sqrt(
         m**3
     )
-    log_q = np.log(q.m_as(f"1 / ({volume_unit})"))
+    log_q = np.log((q * volume).m_as(""))
     return np.stack([log_q, 3 / (2 * t), -3 / (2 * t**2)])
 
 
@@ -216,7 +216,7 @@ def conformer_log_q(conformer: Conformer, t: np.ndarray) -> np.ndarray:
     """
     m = masses(conformer.symbols)
     # Per cm³, as ktdata's PartitionFunctionOutput (z0) and MESS have it
-    log_q = translation(m.sum(), t, volume_unit="cm**3")
+    log_q = translation(m.sum(), t, volume=pint.Quantity(1, "cm**3"))
     log_q += electronic(conformer.electronic_levels, t)
     if conformer.is_atom:
         return log_q
