@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-08
+
 ### Added
  - `autotherm.thermo`: C_P, H - E₀ and S from a `PartitionFunctionOutput`, as a
    `Thermo` table (`from_partition_function`, exported from `autotherm`); the
