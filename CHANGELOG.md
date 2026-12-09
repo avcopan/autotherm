@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-09
+
 ### Changed
  - **Breaking:** `pf` takes ktdata's new `Conformer` (a `geometry`, `excited_levels`,
    and a ground level of degeneracy 2S + 1 or `ground_degeneracy`); q_el = g₀ +
