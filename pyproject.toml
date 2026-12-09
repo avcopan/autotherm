@@ -60,7 +60,7 @@ root_package = "autotherm"
 name = "Module Layering"
 type = "layers"
 layers = [
-    "(autotherm.prep)",
+    "autotherm.prep",
     "autotherm.pf",
     "(autotherm.thermo)",
     "(autotherm.fit)",

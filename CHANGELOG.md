@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `autotherm.prep.conformer`: a final `ktdata.Conformer` from a geometry, a Hessian
+  (hartree/bohr²), and E_elec, with the near-zero cutoff, E₀ from the unscaled
+  frequencies, and the scale factors.
+
 ## [0.1.4] - 2026-12-09
 
 ### Changed
