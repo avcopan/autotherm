@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+ - **Breaking:** `pf` takes ktdata's new `Conformer` (a `geometry`, `excited_levels`,
+   and a ground level of degeneracy 2S + 1 or `ground_degeneracy`); q_el = g₀ +
+   Σ gᵢ e^(-Eᵢ/kT)
+ - **Breaking:** masses, moments of inertia, and linearity come from autogeom
+   (`Geometry.masses`, `principal_axes`, and `rotor_kind`); `rotation` takes a
+   `Geometry` in place of the moments. autotherm now depends on `autogeom==0.0.7`
+
+### Removed
+ - **Breaking:** `MASSES`, `masses`, `LINEAR_RATIO`, and `inertia_moments`
+
 ## [0.1.3] - 2026-12-08
 
 ### Added

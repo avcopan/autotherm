@@ -3,29 +3,34 @@
 from collections.abc import Callable
 
 import pytest
+from autogeom import Geometry
 from ktdata.species import Conformer, ElectronicLevel
 
 
 def _ch3(
-    zero_energy: float = -39.8, levels: list[ElectronicLevel] | None = None
+    zero_energy: float = -39.8, excited_levels: list[ElectronicLevel] | None = None
 ) -> Conformer:
     """Return CH3 as in the MESS prior art (the input of the saved messpf run)."""
     return Conformer(
-        symbols=["C", "H", "H", "H"],
-        coordinates=[
-            [0.0, 0.0, 0.0],
-            [1.08, 0.0, 0.0],
-            [-0.54, 0.935, 0.0],
-            [-0.54, -0.935, 0.0],
-        ],
+        geometry=Geometry(
+            symbols=["C", "H", "H", "H"],
+            coordinates=[
+                [0.0, 0.0, 0.0],
+                [1.08, 0.0, 0.0],
+                [-0.54, 0.935, 0.0],
+                [-0.54, -0.935, 0.0],
+            ],
+            charge=0,
+            spin=1,
+        ),
         frequencies=[619.0, 1262.0, 1262.0, 3186.0, 3275.0, 3275.0],
         symmetry_factor=6.0,
-        electronic_levels=levels or [ElectronicLevel(energy=0.0, degeneracy=2)],
+        excited_levels=excited_levels or [],
         zero_energy=zero_energy,
     )
 
 
 @pytest.fixture
 def ch3() -> Callable[..., Conformer]:
-    """Build CH3, optionally with another zero energy or electronic levels."""
+    """Build CH3, optionally with another zero energy or excited levels."""
     return _ch3

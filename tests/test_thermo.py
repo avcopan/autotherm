@@ -5,6 +5,7 @@ from collections.abc import Callable
 import numpy as np
 import pint
 import pytest
+from autogeom import Geometry
 from ktdata.species import Conformer, ElectronicLevel, Species
 
 from autotherm.pf import partition_function
@@ -31,9 +32,7 @@ def test_ch3_matches_messpfs_printed_entropy_and_heat_capacity(
 def test_an_atom_has_the_ideal_gas_values_at_one_bar() -> None:
     """H: C_P = 5/2 R, H - E₀ = 5/2 RT, and CODATA's S°(298.15 K) at 1 bar."""
     h = Conformer(
-        symbols=["H"],
-        coordinates=[[0.0, 0.0, 0.0]],
-        electronic_levels=[ElectronicLevel(energy=0.0, degeneracy=2)],
+        geometry=Geometry(symbols=["H"], coordinates=[[0, 0, 0]], charge=0, spin=1),
         zero_energy=-0.5,
     )
     pf = partition_function(Species(name="H", conformers=[h]), [298.15])
@@ -48,10 +47,7 @@ def test_heat_capacity_is_the_slope_of_enthalpy_and_of_entropy(
     ch3: Callable[..., Conformer],
 ) -> None:
     """dH/dT = C_P and dS/dT = C_P/T, by central differences (two conformers)."""
-    levels = [
-        ElectronicLevel(energy=0.0, degeneracy=2),
-        ElectronicLevel(energy=150.0, degeneracy=4),
-    ]
+    levels = [ElectronicLevel(energy=150.0, degeneracy=4)]
     species = Species(
         name="CH3", conformers=[ch3(), ch3(-39.8 + 0.5 * KCAL_PER_MOL, levels)]
     )

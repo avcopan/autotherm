@@ -5,6 +5,7 @@ from collections.abc import Callable
 import numpy as np
 import pint
 import pytest
+from autogeom import Geometry
 from ktdata.species import Conformer, ElectronicLevel, Species
 
 import autotherm
@@ -34,9 +35,7 @@ def test_partition_function_of_ch3_match_messpf(ch3: Callable[..., Conformer]) -
 def test_partition_function_of_an_atom_have_exact_derivatives() -> None:
     """An atom's derivatives are translation's alone: 3/(2T) and -3/(2T²)."""
     h = Conformer(
-        symbols=["H"],
-        coordinates=[[0.0, 0.0, 0.0]],
-        electronic_levels=[ElectronicLevel(energy=0.0, degeneracy=2)],
+        geometry=Geometry(symbols=["H"], coordinates=[[0, 0, 0]], charge=0, spin=1),
         zero_energy=-0.5,
     )
     t = np.array([300.0, 1000.0])
@@ -57,10 +56,7 @@ def test_partition_function_derivatives_match_finite_differences(
     ch3: Callable[..., Conformer],
 ) -> None:
     """Z_1 and Z_2 match central differences of Z_0 (two conformers, two levels)."""
-    levels = [
-        ElectronicLevel(energy=0.0, degeneracy=2),
-        ElectronicLevel(energy=150.0, degeneracy=4),
-    ]
+    levels = [ElectronicLevel(energy=150.0, degeneracy=4)]
     species = Species(
         name="CH3", conformers=[ch3(), ch3(-39.8 + 0.5 * KCAL_PER_MOL, levels)]
     )
@@ -87,11 +83,14 @@ def test_partition_function_of_two_conformers_add_a_boltzmann_term(
 def test_partition_function_of_a_linear_molecule_use_one_moment() -> None:
     """CO2's Z_1 at 10 K is translation's 3/(2T) plus the linear rotor's 1/T."""
     co2 = Conformer(
-        symbols=["O", "C", "O"],
-        coordinates=[[-1.16, 0.0, 0.0], [0.0, 0.0, 0.0], [1.16, 0.0, 0.0]],
+        geometry=Geometry(
+            symbols=["O", "C", "O"],
+            coordinates=[[-1.16, 0.0, 0.0], [0.0, 0.0, 0.0], [1.16, 0.0, 0.0]],
+            charge=0,
+            spin=0,
+        ),
         frequencies=[667.0, 667.0, 1333.0, 2349.0],
         symmetry_factor=2.0,
-        electronic_levels=[ElectronicLevel(energy=0.0, degeneracy=1)],
         zero_energy=-188.0,
     )
     out = partition_function(Species(name="CO2", conformers=[co2]), [10.0])
