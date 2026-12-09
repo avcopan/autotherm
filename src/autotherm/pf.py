@@ -2,73 +2,24 @@
 
 Each term of ln q returns a ``(3, n)`` array, its rows ln q, d ln q/dT and
 d² ln q/dT² at the ``n`` temperatures, so a conformer's terms add with ``+``.
+
+Masses, moments of inertia, and linearity come from autogeom (most abundant
+isotopes). MESS rounds some masses differently, e.g. sulfur's 31.9720 amu to
+autogeom's 31.97207, a relative difference of about 2e-6.
 """
 
 from collections.abc import Sequence
 
+import autogeom
 import numpy as np
 import pint
+from autogeom import Geometry, RotorKind
 from ktdata.partition import PartitionFunctionOutput
 from ktdata.species import Conformer, ElectronicLevel, Species
 from numpy.typing import ArrayLike
 from scipy.special import logsumexp, softmax
 
 from ._version import __version__
-
-#: Most abundant isotope masses, in amu, as in MESS's ``atom.cc``.
-MASSES = {
-    "H": 1.007825,
-    "He": 4.00260325,
-    "C": 12.0,
-    "N": 14.00307,
-    "O": 15.99491,
-    "F": 18.9984,
-    "Si": 27.97693,
-    "P": 30.97376,
-    "S": 31.9720,
-    "Cl": 34.96885271,
-    "Ar": 39.962383124,
-}
-
-#: A conformer is linear when its smallest moment of inertia over the next is
-#: below this (MESS's rule, ``model.cc``).
-LINEAR_RATIO = 1e-5
-
-
-def masses(symbols: Sequence[str]) -> np.ndarray:
-    """Return the mass of each atom, in amu.
-
-    Args:
-        symbols: Atomic symbols, e.g. ``["C", "H", "H", "H"]``.
-
-    Returns:
-        The most abundant isotope's mass for each symbol, in order.
-
-    Raises:
-        KeyError: A symbol is not in `MASSES`.
-    """
-    return np.array([MASSES[symbol] for symbol in symbols])
-
-
-def inertia_moments(symbols: Sequence[str], coordinates: ArrayLike) -> np.ndarray:
-    """Return the principal moments of inertia, in amu Å², ascending.
-
-    Args:
-        symbols: Atomic symbols, giving the masses.
-        coordinates: Cartesian coordinates, in Å, shape ``(N, 3)``.
-
-    Returns:
-        The three eigenvalues of the inertia tensor about the center of mass.
-    """
-    m = masses(symbols)
-    r = np.asarray(coordinates, dtype=float)
-
-    # 1. Shift to center of mass
-    r = r - m @ r / m.sum()
-
-    # 2. I = sum_i m_i (r_i * r_i 1 - r_i r_i^T)
-    inertia = np.sum(m * np.sum(r * r, axis=1)) * np.eye(3) - (m[:, None] * r).T @ r
-    return np.linalg.eigvalsh(inertia)
 
 
 def translation(mass: float, t: np.ndarray, *, volume: pint.Quantity) -> np.ndarray:
@@ -97,14 +48,16 @@ def translation(mass: float, t: np.ndarray, *, volume: pint.Quantity) -> np.ndar
     return np.stack([log_q, 3 / (2 * t), -3 / (2 * t**2)])
 
 
-def rotation(moments: np.ndarray, symmetry_factor: float, t: np.ndarray) -> np.ndarray:
+def rotation(geometry: Geometry, symmetry_factor: float, t: np.ndarray) -> np.ndarray:
     """Return the rigid-rotor ln q and its T-derivatives.
 
     Nonlinear: q_rot = (8π²/sigma) (√(2π k_B T)/h)³ √(I₁ I₂ I₃), so q ∝ T^(3/2).
-    Linear (`LINEAR_RATIO`): q_rot = 8π² I k_B T / (sigma h²), so q ∝ T.
+    Linear (`autogeom.rotor_kind`): q_rot = 8π² I k_B T / (sigma h²), so q ∝ T.
+    The moments of inertia come from `autogeom.principal_axes`, with autogeom's
+    masses (most abundant isotopes).
 
     Args:
-        moments: Principal moments of inertia, in amu Å², ascending.
+        geometry: The molecule's geometry, with at least two atoms.
         symmetry_factor: sigma, the rotational symmetry number.
         t: Temperatures, in K.
 
@@ -113,8 +66,9 @@ def rotation(moments: np.ndarray, symmetry_factor: float, t: np.ndarray) -> np.n
     """
     h, sigma = pint.Quantity("planck_constant"), symmetry_factor
     kt = pint.Quantity(t, "K") * pint.Quantity("boltzmann_constant")
-    i1, i2, i3 = pint.Quantity(np.asarray(moments), "amu * angstrom**2")
-    if i1 / i2 < LINEAR_RATIO:
+    moments, _ = autogeom.principal_axes(geometry)
+    i1, i2, i3 = pint.Quantity(moments, "amu * angstrom**2")
+    if autogeom.rotor_kind(geometry) == RotorKind.LINEAR:
         q = 8 * np.pi**2 * i2 * kt / (sigma * h**2)
         return np.stack([np.log(q.m_as("")), 1 / t, -1 / t**2])
     thermal = np.sqrt(2 * np.pi * kt) / h  # √(2π k_B T)/h
@@ -190,7 +144,8 @@ def electronic(levels: Sequence[ElectronicLevel], t: np.ndarray) -> np.ndarray:
     q_elec = Σ_n g_n e^(-(E_n - E_0)/k_B T), a Boltzmann sum with ln q_n = ln g_n.
 
     Args:
-        levels: Electronic levels, energies in cm⁻¹ above the lowest.
+        levels: Electronic levels, energies in cm⁻¹ above the ground level, which is
+            listed too (at 0).
         t: Temperatures, in K.
 
     Returns:
@@ -214,14 +169,14 @@ def conformer_log_q(conformer: Conformer, t: np.ndarray) -> np.ndarray:
     Returns:
         ``(3, n)``: ln q, d ln q/dT, d² ln q/dT².
     """
-    m = masses(conformer.symbols)
+    geometry = conformer.geometry
     # Per cm³, as ktdata's PartitionFunctionOutput (z0) and MESS have it
-    log_q = translation(m.sum(), t, volume=pint.Quantity(1, "cm**3"))
-    log_q += electronic(conformer.electronic_levels, t)
+    log_q = translation(sum(geometry.masses), t, volume=pint.Quantity(1, "cm**3"))
+    levels = [conformer.ground_level, *conformer.excited_levels]
+    log_q += electronic(levels, t)
     if conformer.is_atom:
         return log_q
-    moments = inertia_moments(conformer.symbols, conformer.coordinates)
-    log_q += rotation(moments, conformer.symmetry_factor, t)
+    log_q += rotation(geometry, conformer.symmetry_factor, t)
     log_q += vibration(conformer.frequencies, t)
     return log_q
 
