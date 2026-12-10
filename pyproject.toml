@@ -6,8 +6,8 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "Andreas V. Copan", email = "avcopan@uga.edu"}]
 dependencies = [
-    "autogeom==0.0.7",
-    "ktdata==0.0.4",
+    "autogeom==0.0.9",
+    "ktdata==0.0.5",
     "numpy>=2.2",
     "pint>=0.24.4",
     "scipy>=1.15",
