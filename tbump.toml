@@ -1,7 +1,7 @@
 github_url = "https://github.com/avcopan/autotherm"
 
 [version]
-current = "0.1.5"
+current = "0.1.6"
 regex = '''
   (?P<major>\d+)
   \.
